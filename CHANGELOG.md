@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added `cpt_vs_tool.processing` and `cpt_vs_tool.model`: Model 5 with the ergodic prediction, the profile-specific Bayesian update and prediction uncertainty. The functions in `vs.py` are unchanged.
+- Added `dev/model5`: regression scripts (replacing notebooks) and model results.
+- Added `web`: a website that runs Model 5 in the browser.
+
 ## 2026-11-11
 - The first release v0.1.0 beta
 

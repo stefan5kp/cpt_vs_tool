@@ -26,6 +26,7 @@ classifiers = [
 dependencies = [
     "numpy",
     "scipy",
+    "pandas",
     "matplotlib",
     "pwlf",
     "ngl_tools",
@@ -36,12 +37,17 @@ dependencies = [
 [project.optional-dependencies]
 # Extra packages needed to run the example notebooks in interpretation_tool/ and lbr/
 notebooks = [
-    "pandas",
     "ipywidgets",
     "ipympl",
     "jupyter",
 ]
-test = ["pytest", "pandas"]
+test = ["pytest"]
+# Extra packages needed to run the regression scripts in dev/model5/
+regression = [
+    "joblib",
+    "pymc",
+    "arviz",
+]
 
 [project.urls]
 Homepage = "https://github.com/stefan5kp/cpt_vs_tool"

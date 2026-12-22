@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPT–VS profile tool</title>
+<meta name="description" content="Shear wave velocity profiles from CPT data with the Zhang, Brandenberg and Stewart (2026) model, updated with SCPT travel times.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mute:light-dark(#4a5163,#a3abc2);
+  --pale:light-dark(#eef2ff,#141a2e);--rule:light-dark(#d5dbea,#28304a);--brand:light-dark(#1240e0,#1d3bb8);
+  --erg:light-dark(#1f5fd6,#5b8cf5);--upd:light-dark(#e07000,#e4781a);--raw:light-dark(#9aa1b2,#5f6782);
+  --warn:light-dark(#9a3b00,#ffb27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+.strip{background:var(--brand);color:#fff;padding:18px max(4vw,16px)}
+.strip h1{font-size:clamp(28px,4vw,40px)}
+.strip p{margin:6px 0 0;max-width:70ch;color:#dfe6ff}
+.strip a{color:#fff}
+main{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:24px;padding:20px max(4vw,16px) 40px;max-width:1500px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+aside{background:var(--pale);padding:16px;align-self:start}
+fieldset{border:0;border-top:1px solid var(--rule);margin:0;padding:14px 0 6px}
+fieldset:first-child{border-top:0;padding-top:0}
+legend{font:600 17px "Space Grotesk",Inter,sans-serif;padding:0;margin-bottom:6px}
+label{display:block;font-size:14px;color:var(--mute);margin:8px 0 3px}
+label.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px}
+select,input[type=number],input[type=file]{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);padding:9px 10px;min-height:44px;border-radius:2px}
+input[type=file]{padding:8px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+:focus-visible{outline:3px solid var(--erg);outline-offset:2px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:2px}
+button.primary{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+#status{font-size:14px;margin-top:12px;min-height:1.5em}
+#warn{color:var(--warn);font-size:14px;margin:0}
+#warn:empty{display:none}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
+.figs div{padding:10px 12px 12px;border-left:1px solid var(--rule)}
+.figs div:first-child{border-left:0}
+.figs b{display:block;font:600 clamp(24px,3vw,32px)/1.1 "Space Grotesk",Inter,sans-serif}
+.figs b.erg{color:var(--erg)}.figs b.upd{color:var(--upd)}
+.figs span{font-size:13px;color:var(--mute)}
+#plot{width:100%;height:min(820px,calc(100vh - 120px));min-height:560px;margin-top:8px}
+.dl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;align-items:center}
+section{margin-top:28px}
+section h2{font-size:24px;margin-bottom:10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;font-size:15px}
+.notes h3{font-size:18px;margin-bottom:6px}
+.notes p,.notes li{margin:0 0 8px}
+.notes ul{padding-left:18px;margin:0}
+code{font-size:13px;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="strip">
+  <h1>CPT–VS profile tool</h1>
+  <p>Shear wave velocity from CPT data with the ergodic model of Zhang, Brandenberg and Stewart (2026), updated with SCPT travel times when you have them.</p>
+</header>
+
+<main>
+<aside>
+  <fieldset>
+    <legend>Profile</legend>
+    <label for="ex">Data source</label>
+    <select id="ex">
+      <option value="1239">Example 1239: Qoa, 42 intervals (deep)</option>
+      <option value="369">Example 369: Qal2, clean profile</option>
+      <option value="56">Example 56: Qal2, noisy profile</option>
+      <option value="upload">Upload your own files</option>
+    </select>
+    <p class="hint" id="exnote"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>CPT sounding</legend>
+    <label for="cptFile">CPT file (depth, q<sub>t</sub>, f<sub>s</sub>)</label>
+    <input type="file" id="cptFile" accept=".csv,.txt,.tsv,.dat">
+    <div class="row3">
+      <div><label for="uz">Depth</label><select id="uz"><option>m</option><option>ft</option></select></div>
+      <div><label for="uq">q<sub>t</sub></label><select id="uq"><option>MPa</option><option>kPa</option><option>tsf</option></select></div>
+      <div><label for="uf">f<sub>s</sub></label><select id="uf"><option>MPa</option><option>kPa</option><option>tsf</option></select></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="inv" checked> Inverse filter (Boulanger and DeJong 2018)</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Site</legend>
+    <label for="geo">Surficial geology</label>
+    <select id="geo"></select>
+    <p class="hint" id="geonote"></p>
+    <label for="gwt">Groundwater depth (m)</label>
+    <input type="number" id="gwt" min="0" step="0.1" value="23.16">
+  </fieldset>
+
+  <fieldset>
+    <legend>Travel times (optional)</legend>
+    <label for="ttFile">Travel-time file</label>
+    <input type="file" id="ttFile" accept=".csv,.txt,.tsv,.dat">
+    <div class="row2">
+      <div><label for="ttfmt">Format</label><select id="ttfmt">
+        <option value="auto">Detect</option><option value="int">Intervals</option><option value="arr">Arrival times</option></select></div>
+      <div><label for="ut">Time</label><select id="ut"><option>ms</option><option>s</option></select></div>
+    </div>
+    <label for="off">Source offset for arrival times (m)</label>
+    <input type="number" id="off" min="0" step="0.01" value="0">
+    <p class="hint">Intervals: z<sub>top</sub>, z<sub>bot</sub>, Δt, already corrected to vertical travel. Arrival times: depth, time; the offset applies a straight-ray correction. Depths use the unit in the header (m or ft), or the CPT depth unit if there is none.</p>
+    <div class="dl"><button id="ttClear" type="button">Remove travel times</button></div>
+  </fieldset>
+  <p id="status" role="status"></p>
+  <p id="warn"></p>
+</aside>
+
+<div>
+  <div class="figs" id="figs"></div>
+  <div id="plot" role="img" aria-label="Depth profiles of tip resistance, Ic, interval travel time and shear wave velocity"></div>
+  <div class="dl">
+    <button class="primary" id="dlPts" type="button">Download profile CSV</button>
+    <button id="dlInt" type="button">Download intervals CSV</button>
+    <button id="dlSum" type="button">Download summary CSV</button>
+    <button id="dlPng" type="button">Download figure PNG</button>
+    <button id="dlEx" type="button">Download example files</button>
+  </div>
+
+  <section id="intSec">
+    <h2>Interval velocities</h2>
+    <div class="scroll"><table class="stack" id="intTab"></table></div>
+  </section>
+
+  <section>
+    <h2>How the profile is computed</h2>
+    <div class="notes">
+      <div>
+        <h3>Ergodic model</h3>
+        <p>ln V<sub>S</sub> = b ln(K<sub>cv</sub> Q<sub>tn</sub>) + m(I<sub>c</sub>) ln(σ′<sub>v</sub>/p<sub>a</sub>) + a<sub>g</sub>, with K<sub>cv</sub> = 1 + 5/[1 + e<sup>−b₂(I<sub>c</sub>−b₃)</sup>] and m = 0.2 + 0.25/[1 + e<sup>−b₄(I<sub>c</sub>−b₅)</sup>].</p>
+        <p>Q<sub>tn</sub> and I<sub>c</sub> follow Robertson (2009) from the inverse-filtered q<sub>t</sub> and f<sub>s</sub>. Unit weight is from Robertson and Cabal (2010), with zero pore pressure above the water table; q<sub>t</sub> is taken as the value in the file.</p>
+      </div>
+      <div>
+        <h3>Profile-specific update</h3>
+        <p>Measured interval travel times give residuals r = ln V<sub>S,meas</sub> − ln V<sub>S,pred</sub>. A Bayesian update estimates the profile term δP and the within-profile scatter scale λ (scaled inverse-χ² prior, ν₀ = 3.5, s₀² = 0.48).</p>
+        <p>Ranges for the updated model use a Student-t distribution with ν₀ + N − 1 degrees of freedom. Ranges on the point profile are for V<sub>S</sub> averaged over 1 m.</p>
+      </div>
+      <div>
+        <h3>File formats</h3>
+        <ul>
+          <li>Comma, tab, semicolon or space separated, with or without a header row.</li>
+          <li>CPT columns are found by header name (depth, qt or qc, fs); without a header the order is depth, q<sub>t</sub>, f<sub>s</sub>.</li>
+          <li>CPT readings should be evenly spaced; the filter and the interval averages assume it.</li>
+          <li>The model was fitted to interval travel times corrected for source offset.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="hint">Coefficients are the posterior means of Model 5. The examples are SCPT profiles from the paper's dataset (VSPDB travelTimeMeta_ID), with the groundwater depths used in the regression.</p>
+  </section>
+</div>
+</main>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<script src="model.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const M = window.CPTVS;
+const GEO = [
+  ["Beach_Dune", "Beach and dune", "Beach and dune sands (IN, MI, SC in the dataset)."],
+  ["Floodplain", "Floodplain", "Holocene floodplain deposits (Mississippi embayment and others)."],
+  ["Glacial", "Glacial (lacustrine)", "Glacial lake deposits (ND); not till."],
+  ["Lagoonal", "Lagoonal", "Lagoonal deposits (TX)."],
+  ["Valley_Train", "Valley train", "Glacial outwash valley-train deposits (AR, MO)."],
+  ["af/Qi", "af/Qi", "Artificial fill and intertidal mud, California (Wills et al. 2015)."],
+  ["Qal1", "Qal1", "Holocene alluvium on flat ground, California (Wills et al. 2015)."],
+  ["Qal2", "Qal2", "Holocene alluvium on moderate slopes, California (Wills et al. 2015)."],
+  ["Qal3", "Qal3", "Holocene alluvium on steeper slopes, California (Wills et al. 2015)."],
+  ["Qoa", "Qoa", "Pleistocene older alluvium, California (Wills et al. 2015)."],
+  ["Qs", "Qs", "Quaternary sand deposits, California (Wills et al. 2015)."],
+];
+const EX = {
+  "1239": { geo: "Qoa", gwt: 23.16, note: "CHSR dataset, California. Groundwater depth is modelled (Ma et al. 2026)." },
+  "369": { geo: "Qal2", gwt: 2.93, note: "Holzer et al. (2010), Imperial Valley, California. Within-profile scatter below average." },
+  "56": { geo: "Qal2", gwt: 3.10, note: "Holzer et al. (2010), Oakland, California. Within-profile scatter above average." },
+};
+$("geo").innerHTML = GEO.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+
+const st = { cptText: null, cptName: "", ttText: null, ttName: "", ttExample: false, proc: null, procKey: "", res: null, runId: 0 };
+
+// ---------- parsing ----------
+function parseTable(text) {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).map(l => l.trim()).filter(l => l && !/^[#%]/.test(l));
+  if (!lines.length) throw new Error("the file is empty");
+  const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : lines[0].includes(",") ? "," : /\s+/;
+  const rows = lines.map(l => l.split(sep).map(s => s.trim().replace(/^"|"$/g, "")));
+  const isNum = s => s !== "" && !isNaN(+s);
+  let header = null, start = 0;
+  while (start < rows.length && !rows[start].slice(0, 2).every(isNum)) { header = rows[start]; start++; }
+  const data = rows.slice(start).map(r => r.map(s => (isNum(s) ? +s : NaN)));
+  return { header, data };
+}
+function findCol(header, re, fallback) {
+  if (header) { const i = header.findIndex(h => re.test(h)); if (i >= 0) return i; }
+  return fallback;
+}
+function guessUnit(h, vals, kind) {
+  h = (h || "").toLowerCase();
+  if (kind === "z") return /ft|feet/.test(h) ? "ft" : "m";
+  if (/mpa/.test(h)) return "MPa";
+  if (/kpa/.test(h)) return "kPa";
+  if (/tsf/.test(h)) return "tsf";
+  const v = vals.filter(isFinite).sort((a, b) => a - b), med = v[Math.floor(v.length / 2)] || 0;
+  return kind === "q" ? (med > 200 ? "kPa" : "MPa") : (med > 2 ? "kPa" : "MPa");
+}
+const TO_KPA = { MPa: 1000, kPa: 1, tsf: 95.76052 }, TO_M = { m: 1, ft: 0.3048 };
+
+function readCPT(text, guess) {
+  const { header, data } = parseTable(text);
+  const iz = findCol(header, /dep|^z\b|^z\s*\(/i, 0), iq = findCol(header, /q_?[tc]|qc|qt|tip|cone/i, 1),
+    jf = findCol(header, /f_?s|sleeve|fric/i, 2);
+  if (guess) {
+    $("uz").value = guessUnit(header?.[iz], [], "z");
+    $("uq").value = guessUnit(header?.[iq], data.map(r => r[iq]), "q");
+    $("uf").value = guessUnit(header?.[jf], data.map(r => r[jf]), "f");
+  }
+  const kz = TO_M[$("uz").value], kq = TO_KPA[$("uq").value], kf = TO_KPA[$("uf").value];
+  let rows = data.map(r => [r[iz] * kz, r[iq] * kq, r[jf] * kf]).filter(r => isFinite(r[0]) && isFinite(r[1]));
+  rows.sort((a, b) => a[0] - b[0]);
+  rows = rows.filter((r, i) => i === 0 || r[0] > rows[i - 1][0]);
+  if (rows.length < 10) throw new Error("the CPT file needs at least 10 readings with depth and tip resistance");
+  if (!rows.some(r => isFinite(r[2]))) throw new Error("no sleeve friction values were found");
+  const warn = [];
+  const dz = rows.slice(1).map((r, i) => r[0] - rows[i][0]).sort((a, b) => a - b);
+  const med = dz[Math.floor(dz.length / 2)];
+  if (dz[dz.length - 1] > 1.5 * med || dz[0] < 0.5 * med) warn.push("CPT readings are not evenly spaced; the inverse filter and interval averages assume even spacing.");
+  if (rows.length > 2500) warn.push(`${rows.length} CPT readings: the inverse filter may take a while.`);
+  return { cpt: { depth: rows.map(r => r[0]), qt: rows.map(r => r[1]), fs: rows.map(r => r[2]) }, warn };
+}
+
+function readTT(text, guess) {
+  const { header, data } = parseTable(text);
+  const ncol = data.reduce((m, r) => Math.max(m, r.filter(isFinite).length), 0);
+  let fmt = $("ttfmt").value;
+  if (fmt === "auto") fmt = (header && header.some(h => /top/i.test(h))) || ncol >= 3 ? "int" : "arr";
+  const tcol = fmt === "int" ? findCol(header, /^t|time|tt|Δt|dt/i, 2) : findCol(header, /time|^t/i, 1);
+  if (guess) {
+    const h = (header?.[tcol] || "").toLowerCase();
+    const v = data.map(r => r[tcol]).filter(isFinite).sort((a, b) => a - b), med = v[Math.floor(v.length / 2)] || 0;
+    $("ut").value = /\bms\b|msec|millis/.test(h) ? "ms" : /\(s\)|\bsec\b|_s$/.test(h) ? "s" : (fmt === "int" ? (med > 0.5 ? "ms" : "s") : (med > 1 ? "ms" : "s"));
+  }
+  // depth unit from this file's own header; the CPT depth unit applies only when the header doesn't say
+  const zh = (header?.[findCol(header, /dep|top|^z/i, 0)] || "").toLowerCase();
+  const uz = /ft|feet/.test(zh) ? "ft" : /_m$|\(m\)|\[m\]|meter|metre/.test(zh) ? "m" : $("uz").value;
+  const kt = $("ut").value === "ms" ? 1e-3 : 1, kz = TO_M[uz];
+  const warn = [];
+  let layers;
+  if (fmt === "int") {
+    const it = findCol(header, /top/i, 0), ib = findCol(header, /bot/i, 1);
+    layers = data.map(r => ({ ztop: r[it] * kz, zbot: r[ib] * kz, tt: r[tcol] * kt }))
+      .filter(l => isFinite(l.ztop) && isFinite(l.zbot) && isFinite(l.tt));
+  } else {
+    const x = +$("off").value || 0, iz = findCol(header, /dep|^z/i, 0);
+    const p = data.map(r => ({ z: r[iz] * kz, t: r[tcol] * kt })).filter(q => isFinite(q.z) && isFinite(q.t) && q.z > 0)
+      .sort((a, b) => a.z - b.z).map(q => ({ z: q.z, t: q.t * q.z / Math.hypot(q.z, x) }));
+    layers = p.slice(1).map((q, i) => ({ ztop: p[i].z, zbot: q.z, tt: q.t - p[i].t }));
+  }
+  const bad = layers.filter(l => !(l.zbot > l.ztop) || !(l.tt > 0));
+  if (bad.length) warn.push(`${bad.length} travel-time interval(s) with zero or negative thickness or travel time were removed.`);
+  layers = layers.filter(l => l.zbot > l.ztop && l.tt > 0);
+  if (!layers.length) throw new Error("no usable travel-time intervals were found");
+  return { layers, fmt, warn };
+}
+
+// ---------- worker ----------
+let worker = null;
+try { worker = new Worker("worker.js"); } catch (e) { worker = null; }
+function processCPT(cpt, gwt, inverse) {
+  const id = ++st.runId;
+  return new Promise((resolve, reject) => {
+    if (!worker) {
+      setTimeout(() => { try { resolve(M.processCPT(cpt, gwt, { inverse })); } catch (e) { reject(e); } }, 20);
+      return;
+    }
+    worker.onmessage = e => {
+      const d = e.data;
+      if (d.id !== st.runId) return;
+      if (d.progress) $("status").textContent = `Inverse filter: iteration ${d.progress}…`;
+      else if (d.error) reject(new Error(d.error));
+      else if (d.result) resolve(d.result);
+    };
+    worker.onerror = e => { worker = null; processCPT(cpt, gwt, inverse).then(resolve, reject); e.preventDefault(); };
+    worker.postMessage({ id, cpt, gwt, inverse });
+  });
+}
+
+// ---------- main computation ----------
+let timer = null;
+function schedule() { clearTimeout(timer); timer = setTimeout(run, 120); }
+
+async function run() {
+  const warn = [];
+  $("warn").textContent = "";
+  if (!st.cptText) { $("status").textContent = "Choose an example or upload a CPT file."; return; }
+  let cpt, layers = null;
+  try {
+    const c = readCPT(st.cptText, false); cpt = c.cpt; warn.push(...c.warn);
+    if (st.ttText) { const t = readTT(st.ttText, false); layers = t.layers; warn.push(...t.warn); }
+  } catch (e) { $("status").textContent = ""; $("warn").textContent = `Could not read the file: ${e.message}.`; return; }
+  const gwt = +$("gwt").value, unit = $("geo").value, inverse = $("inv").checked;
+  if (!isFinite(gwt) || gwt < 0) { $("warn").textContent = "Enter a groundwater depth of zero or more."; return; }
+  const key = JSON.stringify([st.cptText.length, cpt.depth.length, cpt.qt[0], cpt.qt[cpt.qt.length - 1], $("uz").value, $("uq").value, $("uf").value, gwt, inverse, st.cptName]);
+  try {
+    if (key !== st.procKey) {
+      $("status").textContent = "Processing CPT…";
+      const t0 = performance.now();
+      st.proc = await processCPT(cpt, gwt, inverse);
+      st.procKey = key;
+      $("status").textContent = `Processed ${cpt.depth.length} CPT readings${inverse ? ` (inverse filter, ${st.proc.iterations} iterations)` : ""} in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
+    }
+  } catch (e) { $("status").textContent = ""; $("warn").textContent = `CPT processing failed: ${e.message}`; return; }
+  const p = st.proc;
+  let fit = null;
+  if (layers) {
+    const zmin = p.depth[0], zmax = p.depth[p.depth.length - 1];
+    const tt0 = M.intervalTravelTimes(p, layers, unit);
+    const keep = layers.filter((l, i) => isFinite(tt0[i]));
+    if (keep.length < layers.length) warn.push(`${layers.length - keep.length} travel-time interval(s) outside the CPT depth range (${zmin.toFixed(2)}–${zmax.toFixed(2)} m) were not used.`);
+    layers = keep.length ? keep : null;
+    if (layers) fit = M.updateProfile(p, layers, unit);
+  }
+  const erg = M.predict(p, unit, null, 1.0), upd = fit ? M.predict(p, unit, fit, 1.0) : null;
+  const intE = layers ? M.predictIntervals(p, fit.layers, unit, null) : null;
+  const intU = layers ? M.predictIntervals(p, fit.layers, unit, fit) : null;
+  st.res = { p, unit, gwt, fit, erg, upd, intE, intU, inverse };
+  $("warn").textContent = warn.join(" ");
+  render();
+}
+
+// ---------- output ----------
+const f = (v, d = 0) => (isFinite(v) ? v.toFixed(d) : "–");
+function figures() {
+  const { p, fit, erg, upd } = st.res;
+  const z0 = p.depth[0], z1 = p.depth[p.depth.length - 1];
+  const items = [[f(M.timeAveraged(p.depth, erg.vs)), `Ergodic V<sub>S</sub>, ${f(z0, 1)}–${f(z1, 1)} m (m/s)`, "erg"]];
+  if (fit) {
+    const Lm = fit.layers.reduce((s, l) => s + l.zbot - l.ztop, 0), Tm = fit.layers.reduce((s, l) => s + l.tt, 0);
+    items.push([f(M.timeAveraged(p.depth, upd.vs)), `Updated V<sub>S</sub>, ${f(z0, 1)}–${f(z1, 1)} m (m/s)`, "upd"],
+      [f(Lm / Tm), `Measured V<sub>S</sub>, ${f(fit.layers[0].ztop, 1)}–${f(fit.layers[fit.layers.length - 1].zbot, 1)} m (m/s)`, ""],
+      [`${fit.dP >= 0 ? "+" : "−"}${f(Math.abs(fit.dP), 3)}`, `Profile term δP (SD ${f(fit.sd_dP, 3)})`, ""],
+      [f(fit.lam, 2), `Scatter scale λ (${fit.N} intervals)`, ""]);
+  } else items.push(["–", "Add travel times to update the profile", ""]);
+  $("figs").innerHTML = items.map(([v, l, c]) => `<div><b class="${c}">${v}</b><span>${l}</span></div>`).join("");
+}
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888"; }
+function resolveColor(c) { const el = document.createElement("span"); el.style.color = c; document.body.append(el); const v = getComputedStyle(el).color; el.remove(); return v; }
+function rgba(c, a) { const m = resolveColor(c).match(/[\d.]+/g); return `rgba(${m[0]},${m[1]},${m[2]},${a})`; }
+
+function plot() {
+  const { p, fit, erg, upd, intE, intU } = st.res;
+  const C = { ink: resolveColor(css("--ink")), mute: resolveColor(css("--mute")), rule: resolveColor(css("--rule")), bg: resolveColor(css("--bg")),
+    erg: resolveColor(css("--erg")), upd: resolveColor(css("--upd")), raw: resolveColor(css("--raw")) };
+  const z = Array.from(p.depth), hasT = !!fit;
+  const dom = hasT ? [[0, 0.15], [0.2, 0.33], [0.38, 0.55], [0.6, 1]] : [[0, 0.2], [0.26, 0.42], null, [0.48, 1]];
+  const tr = [];
+  const band = (lo, hi, col, name, xa) => ({ x: [...hi, ...[...lo].reverse()], y: [...z, ...[...z].reverse()], xaxis: xa, yaxis: "y",
+    fill: "toself", fillcolor: rgba(col, 0.16), line: { width: 0 }, hoverinfo: "skip", name, showlegend: true });
+  tr.push({ x: Array.from(p.qt, v => v / 1000), y: z, xaxis: "x", yaxis: "y", mode: "lines", line: { color: C.raw, width: 1 }, name: "q<sub>t</sub> measured", hovertemplate: "%{x:.2f} MPa at %{y:.2f} m<extra>q<sub>t</sub> measured</extra>" });
+  if (p.inverse) tr.push({ x: Array.from(p.qt_inv, v => v / 1000), y: z, xaxis: "x", yaxis: "y", mode: "lines", line: { color: C.ink, width: 1.5 }, name: "q<sub>t</sub> inverse filtered", hovertemplate: "%{x:.2f} MPa at %{y:.2f} m<extra>q<sub>t</sub> filtered</extra>" });
+  tr.push({ x: Array.from(p.Ic), y: z, xaxis: "x2", yaxis: "y", mode: "lines", line: { color: C.ink, width: 1.5 }, name: "I<sub>c</sub>", showlegend: false, hovertemplate: "I<sub>c</sub> %{x:.2f} at %{y:.2f} m<extra></extra>" });
+  if (hasT) {
+    const zm = fit.layers.map(l => 0.5 * (l.ztop + l.zbot));
+    tr.push({ x: fit.layers.map(l => l.tt * 1000), y: zm, xaxis: "x3", yaxis: "y", mode: "markers", marker: { symbol: "circle-open", size: 9, color: C.ink, line: { width: 1.5 } }, name: "Measured", hovertemplate: "Δt %{x:.2f} ms<extra>Measured</extra>" });
+    tr.push({ x: intE.map(r => r.tt * 1000), y: zm, xaxis: "x3", yaxis: "y", mode: "markers", marker: { symbol: "x-thin", size: 9, color: C.erg, line: { width: 2, color: C.erg } }, name: "Ergodic Δt", showlegend: false, hovertemplate: "Δt %{x:.2f} ms<extra>Ergodic</extra>" });
+    tr.push({ x: intU.map(r => r.tt * 1000), y: zm, xaxis: "x3", yaxis: "y", mode: "markers", marker: { symbol: "x-thin", size: 9, color: C.upd, line: { width: 2, color: C.upd } }, name: "Updated Δt", showlegend: false, hovertemplate: "Δt %{x:.2f} ms<extra>Updated</extra>" });
+  }
+  tr.push(band(erg.lo, erg.hi, C.erg, "Ergodic, 90% range", "x4"));
+  if (upd) tr.push(band(upd.lo, upd.hi, C.upd, "Updated, 90% range", "x4"));
+  tr.push({ x: Array.from(erg.vs), y: z, xaxis: "x4", yaxis: "y", mode: "lines", line: { color: C.erg, width: 2 }, name: "Ergodic model", hovertemplate: "%{x:.0f} m/s at %{y:.2f} m<extra>Ergodic</extra>" });
+  if (upd) tr.push({ x: Array.from(upd.vs), y: z, xaxis: "x4", yaxis: "y", mode: "lines", line: { color: C.upd, width: 2 }, name: "Updated model", hovertemplate: "%{x:.0f} m/s at %{y:.2f} m<extra>Updated</extra>" });
+  if (hasT) {
+    const xs = [], ys = [];
+    fit.layers.forEach((l, i) => { xs.push(fit.vs_meas[i], fit.vs_meas[i], null); ys.push(l.ztop, l.zbot, null); });
+    tr.push({ x: xs, y: ys, xaxis: "x4", yaxis: "y", mode: "lines", line: { color: C.ink, width: 2.5 }, name: "Measured interval V<sub>S</sub>", hovertemplate: "%{x:.0f} m/s<extra>Measured interval</extra>" });
+  }
+  const ymax = Math.max(z[z.length - 1], hasT ? fit.layers[fit.layers.length - 1].zbot : 0);
+  const ax = (title, d, extra = {}) => ({ domain: d, title: { text: title, font: { size: 13 } }, side: "top", anchor: "y", gridcolor: C.rule, zeroline: false, linecolor: C.mute, tickfont: { size: 12 }, ...extra });
+  const vmax = Math.min(Math.max(...Array.from(upd ? upd.hi : erg.hi)), 3 * Math.max(...Array.from(upd ? upd.vs : erg.vs))) * 1.05;
+  const layout = {
+    paper_bgcolor: C.bg, plot_bgcolor: C.bg, font: { family: "Inter, system-ui, sans-serif", color: C.ink, size: 13 },
+    margin: { l: 56, r: 12, t: 58, b: 10 }, hovermode: "closest", showlegend: true,
+    legend: { orientation: "h", x: 0, y: -0.02, yanchor: "top", font: { size: 13 } },
+    yaxis: { title: { text: "Depth (m)" }, autorange: false, range: [ymax * 1.02, 0], gridcolor: C.rule, zeroline: false, linecolor: C.mute },
+    xaxis: ax("q<sub>t</sub> (MPa)", dom[0], { rangemode: "tozero" }),
+    xaxis2: ax("I<sub>c</sub>", dom[1], { range: [1, 4] }),
+    xaxis4: ax("V<sub>S</sub> (m/s)", dom[3], { range: [0, vmax] }),
+    shapes: [{ type: "line", xref: "x2 domain", x0: 0, x1: 1, yref: "y", y0: st.res.gwt, y1: st.res.gwt, line: { color: C.erg, width: 1, dash: "dot" } }],
+    annotations: [{ xref: "x2 domain", x: 1, y: st.res.gwt, yref: "y", text: "▽ GWT", showarrow: false, xanchor: "right", yanchor: "bottom", font: { size: 12, color: C.erg } }],
+  };
+  if (hasT) layout.xaxis3 = ax("Δt (ms)", dom[2], { rangemode: "tozero" });
+  const config = { responsive: true, displayModeBar: innerWidth > 700 ? "hover" : false, displaylogo: false, modeBarButtonsToRemove: ["select2d", "lasso2d", "toImage"] };
+  Plotly.react("plot", tr, layout, config);
+}
+
+function table() {
+  const { fit, intE, intU } = st.res;
+  $("intSec").hidden = !fit;
+  if (!fit) return;
+  const head = ["Top (m)", "Bottom (m)", "Δt (ms)", "Measured V<sub>S</sub>", "Ergodic V<sub>S</sub>", "Updated V<sub>S</sub>", "Updated 90% range", "Residual (ergodic)"];
+  const rows = fit.layers.map((l, i) => [f(l.ztop, 2), f(l.zbot, 2), f(l.tt * 1000, 2), f(fit.vs_meas[i]), f(intE[i].vs), f(intU[i].vs),
+    `${f(intU[i].pred_lo)}–${f(intU[i].pred_hi)}`, `${fit.resid[i] >= 0 ? "+" : "−"}${f(Math.abs(fit.resid[i]), 3)}`]);
+  $("intTab").innerHTML = `<thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody>`;
+}
+function render() {
+  figures(); plot(); table();
+  $("dlInt").disabled = !st.res.fit;
+}
+
+// ---------- downloads ----------
+const csvNum = (v, d) => (v === null || v === undefined || !isFinite(v) ? "" : (+v).toFixed(d));
+function pointsCSV() {
+  const { p, erg, upd } = st.res;
+  const head = ["depth_m", "qt_kPa", "fs_kPa", "qt_inv_kPa", "fs_inv_kPa", "sigv_kPa", "sigv_eff_kPa", "Qtn", "Ic", "Kcv", "m",
+    "Vs_ergodic_mps", "Vs_ergodic_p05", "Vs_ergodic_p95", "Vs_updated_mps", "Vs_updated_p05", "Vs_updated_p95"];
+  const lines = [head.join(",")];
+  for (let i = 0; i < p.depth.length; i++) lines.push([csvNum(p.depth[i], 3), csvNum(p.qt[i], 1), csvNum(p.fs[i], 2), csvNum(p.qt_inv[i], 1),
+    csvNum(p.fs_inv[i], 2), csvNum(p.sv[i], 2), csvNum(p.svp[i], 2), csvNum(p.Qtn[i], 3), csvNum(p.Ic[i], 4), csvNum(M.kcv(p.Ic[i]), 4),
+    csvNum(M.mExp(p.Ic[i]), 4), csvNum(erg.vs[i], 1), csvNum(erg.lo[i], 1), csvNum(erg.hi[i], 1),
+    upd ? csvNum(upd.vs[i], 1) : "", upd ? csvNum(upd.lo[i], 1) : "", upd ? csvNum(upd.hi[i], 1) : ""].join(","));
+  return lines.join("\n") + "\n";
+}
+function intervalsCSV() {
+  const { fit, intE, intU } = st.res;
+  const head = ["ztop_m", "zbot_m", "tt_meas_ms", "tt_ergodic_ms", "tt_updated_ms", "Vs_meas_mps", "Vs_ergodic_mps", "Vs_updated_mps",
+    "Vs_updated_mean_p05", "Vs_updated_mean_p95", "Vs_updated_pred_p05", "Vs_updated_pred_p95", "resid_ergodic", "resid_updated"];
+  return [head.join(","), ...fit.layers.map((l, i) => [csvNum(l.ztop, 3), csvNum(l.zbot, 3), csvNum(l.tt * 1000, 4), csvNum(intE[i].tt * 1000, 4),
+    csvNum(intU[i].tt * 1000, 4), csvNum(fit.vs_meas[i], 1), csvNum(intE[i].vs, 1), csvNum(intU[i].vs, 1), csvNum(intU[i].mean_lo, 1),
+    csvNum(intU[i].mean_hi, 1), csvNum(intU[i].pred_lo, 1), csvNum(intU[i].pred_hi, 1), csvNum(fit.resid[i], 4), csvNum(fit.resid[i] - fit.dP, 4)].join(","))].join("\n") + "\n";
+}
+function summaryCSV() {
+  const { p, unit, gwt, fit, erg, upd, inverse } = st.res;
+  const rows = [["model", "Zhang, Brandenberg and Stewart (2026), Model 5 posterior means"], ["source", st.cptName], ["geology", unit],
+    ["groundwater_depth_m", gwt], ["inverse_filter", inverse], ["cpt_readings", p.depth.length],
+    ["a_g", M.A_G[unit]], ["b", M.B], ["phi_P2P", M.PHI_P2P], ["phi_I2I", M.PHI_I2I], ["phi_WI", M.PHI_WI], ["theta_v_m", M.THETA_V],
+    ["nu0", M.NU0], ["s0sq", M.S0SQ], ["Vs_timeavg_ergodic_mps", csvNum(M.timeAveraged(p.depth, erg.vs), 1)],
+    ["depth_range_m", `${csvNum(p.depth[0], 2)} to ${csvNum(p.depth[p.depth.length - 1], 2)}`]];
+  if (fit) rows.push(["travel_time_file", st.ttName], ["n_intervals", fit.N], ["dP", csvNum(fit.dP, 5)], ["sd_dP", csvNum(fit.sd_dP, 5)],
+    ["k_weight_on_data", csvNum(fit.k, 4)], ["rbar", csvNum(fit.rbar, 5)], ["lambda", csvNum(fit.lam, 4)], ["dof", csvNum(fit.dof, 1)],
+    ["Vs_timeavg_updated_mps", csvNum(M.timeAveraged(p.depth, upd.vs), 1)]);
+  return rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n") + "\n";
+}
+function save(filename, data) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const base = () => (st.cptName || "cpt").replace(/\.[^.]+$/, "").replace(/[^\w.-]+/g, "_");
+$("dlPts").onclick = () => st.res && save(`${base()}_vs_profile.csv`, pointsCSV());
+$("dlInt").onclick = () => st.res?.fit && save(`${base()}_vs_intervals.csv`, intervalsCSV());
+$("dlSum").onclick = () => st.res && save(`${base()}_vs_summary.csv`, summaryCSV());
+$("dlPng").onclick = async () => {
+  if (!st.res) return;
+  const url = await Plotly.toImage("plot", { format: "png", width: 1600, height: 1100, scale: 2 });
+  save(`${base()}_vs_profile.png`, await (await fetch(url)).blob());
+};
+$("dlEx").onclick = async () => {
+  const id = $("ex").value === "upload" ? "1239" : $("ex").value;
+  for (const n of [`cpt_${id}.csv`, `tt_${id}.csv`]) await save(`example_${n}`, await (await fetch(`examples/${n}`)).text());
+};
+
+// ---------- inputs ----------
+async function loadExample(id) {
+  const e = EX[id];
+  $("exnote").textContent = e.note;
+  $("geo").value = e.geo; $("gwt").value = e.gwt; geoNote();
+  $("cptFile").value = ""; $("ttFile").value = "";
+  try {
+    const [c, t] = await Promise.all([fetch(`examples/cpt_${id}.csv`), fetch(`examples/tt_${id}.csv`)].map(p => p.then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })));
+    st.cptText = c; st.cptName = `example_${id}`; st.ttText = t; st.ttName = `tt_${id}.csv`; st.ttExample = true;
+    $("uz").value = "m"; $("uq").value = "MPa"; $("uf").value = "MPa"; $("ttfmt").value = "auto"; $("ut").value = "ms";
+    run();
+  } catch (err) { $("warn").textContent = "The example files could not be loaded; upload your own files instead."; }
+}
+function geoNote() { $("geonote").textContent = GEO.find(g => g[0] === $("geo").value)?.[2] || ""; }
+$("ex").addEventListener("change", () => {
+  if ($("ex").value === "upload") {
+    $("exnote").textContent = "Choose a CPT file below; travel times are optional.";
+    st.cptText = null; st.ttText = null; st.cptName = ""; st.ttName = ""; st.res = null; st.procKey = "";
+    $("figs").innerHTML = ""; Plotly.purge("plot"); $("intSec").hidden = true; $("status").textContent = "Choose a CPT file.";
+  } else loadExample($("ex").value);
+});
+$("cptFile").addEventListener("change", async () => {
+  const file = $("cptFile").files[0]; if (!file) return;
+  $("ex").value = "upload"; $("exnote").textContent = file.name;
+  st.cptText = await file.text(); st.cptName = file.name; st.procKey = "";
+  if (st.ttExample) { st.ttText = null; st.ttName = ""; st.ttExample = false; }
+  try { const c = readCPT(st.cptText, true); $("warn").textContent = c.warn.join(" "); } catch (e) { $("warn").textContent = `Could not read the file: ${e.message}.`; }
+  run();
+});
+$("ttFile").addEventListener("change", async () => {
+  const file = $("ttFile").files[0]; if (!file) return;
+  st.ttText = await file.text(); st.ttName = file.name; st.ttExample = false;
+  try { readTT(st.ttText, true); } catch (e) { $("warn").textContent = `Could not read the travel-time file: ${e.message}.`; }
+  run();
+});
+$("ttClear").addEventListener("click", () => { st.ttText = null; st.ttName = ""; $("ttFile").value = ""; run(); });
+for (const id of ["uz", "uq", "uf", "inv", "gwt", "ttfmt", "ut", "off"]) $(id).addEventListener("change", schedule);
+$("gwt").addEventListener("input", schedule);
+$("geo").addEventListener("change", () => { geoNote(); schedule(); });
+
+// theme changes: redraw with the new colours
+const redraw = () => st.res && plot();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
+const themeObs = new MutationObserver(redraw);
+themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+geoNote();
+if (!window.Plotly) $("warn").textContent = "The plotting library did not load; check your connection.";
+else loadExample($("ex").value);
+}
+</script>
+</body>
+</html>
